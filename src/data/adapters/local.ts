@@ -32,6 +32,7 @@ import { browserPreferences } from './preferences.ts';
 
 const STORAGE_KEY = 'sakhi.web.local.v2';
 const LEGACY_STORAGE_KEY = 'sakhi.web.local.v1';
+const DEMO_DATA_VERSION = 1;
 const DEMO_CAMPUS_ID = 'demo-campus';
 const DEMO_USER_ID = 'demo-user';
 
@@ -39,6 +40,7 @@ type LocalState = {
   authUser: AuthUser | null;
   authCredentials: { email: string; salt: string; passwordHash: string; userId?: string }[];
   pendingVerification: { user: AuthUser; code: string } | null;
+  demoDataVersion: number;
   profile: ProfileRow | null;
   campuses: CampusRow[];
   interests: InterestRow[];
@@ -119,6 +121,7 @@ function createInitialState(): LocalState {
     authUser: null,
     authCredentials: [],
     pendingVerification: null,
+    demoDataVersion: DEMO_DATA_VERSION,
     profile: null,
     campuses: [{
       id: DEMO_CAMPUS_ID,
@@ -151,7 +154,26 @@ function createInitialState(): LocalState {
       exercise_minutes: 0,
       activity_minutes: 0,
       ...stamp(),
-    }],
+    }, ...[
+      { daysAgo: -1, mood: 'good', sleep: 7, water: 1500, steps: 4200, activity: 20 },
+      { daysAgo: -2, mood: 'okay', sleep: 6.5, water: 1250, steps: 3100, activity: 15 },
+      { daysAgo: -3, mood: 'tired', sleep: 6, water: 1000, steps: 2800, activity: 10 },
+      { daysAgo: -4, mood: 'good', sleep: 7.5, water: 1750, steps: 5200, activity: 25 },
+      { daysAgo: -5, mood: 'okay', sleep: 7, water: 1500, steps: 3600, activity: 15 },
+      { daysAgo: -6, mood: 'great', sleep: 8, water: 2000, steps: 6100, activity: 30 },
+    ].map(({ daysAgo, mood, sleep, water, steps, activity }) => ({
+      id: `demo-wellness-${Math.abs(daysAgo)}-days-ago`,
+      user_id: DEMO_USER_ID,
+      logged_on: relativeDate(daysAgo).slice(0, 10),
+      mood,
+      mood_note: 'Demo: synthetic sample check-in.',
+      sleep_hours: sleep,
+      water_ml: water,
+      steps,
+      exercise_minutes: activity,
+      activity_minutes: activity,
+      ...stamp(),
+    }))],
     cycleEntries: [],
     plannerItems: [{
       id: 'demo-planner-today',
@@ -161,6 +183,46 @@ function createInitialState(): LocalState {
       date_key: todayKey,
       start_time: null,
       duration_minutes: 25,
+      completed: false,
+      ...stamp(),
+    }, {
+      id: 'demo-planner-today-review',
+      user_id: DEMO_USER_ID,
+      title: 'Demo: review one topic',
+      category: 'Study',
+      date_key: todayKey,
+      start_time: '10:00',
+      duration_minutes: 25,
+      completed: false,
+      ...stamp(),
+    }, {
+      id: 'demo-planner-today-break',
+      user_id: DEMO_USER_ID,
+      title: 'Demo: take a short reset break',
+      category: 'Break',
+      date_key: todayKey,
+      start_time: '11:00',
+      duration_minutes: 10,
+      completed: false,
+      ...stamp(),
+    }, {
+      id: 'demo-planner-tomorrow',
+      user_id: DEMO_USER_ID,
+      title: 'Demo: prepare a short study plan',
+      category: 'Study',
+      date_key: relativeDate(1).slice(0, 10),
+      start_time: '09:30',
+      duration_minutes: 30,
+      completed: false,
+      ...stamp(),
+    }, {
+      id: 'demo-planner-next-week',
+      user_id: DEMO_USER_ID,
+      title: 'Demo: reflect on one learning goal',
+      category: 'Growth',
+      date_key: relativeDate(4).slice(0, 10),
+      start_time: null,
+      duration_minutes: 20,
       completed: false,
       ...stamp(),
     }],
@@ -176,6 +238,24 @@ function createInitialState(): LocalState {
       trust_label: 'community',
       moderation_status: 'active',
       ...stamp(),
+    }, {
+      id: 'demo-announcement-study-space',
+      campus_id: DEMO_CAMPUS_ID,
+      title: 'Demo: quiet study hour',
+      body: 'Synthetic preview notice: try setting aside one quiet hour for a task that matters to you.',
+      author_name: 'Demo campus team',
+      trust_label: 'community',
+      moderation_status: 'active',
+      ...stamp(),
+    }, {
+      id: 'demo-announcement-wellbeing',
+      campus_id: DEMO_CAMPUS_ID,
+      title: 'Demo: remember to take a pause',
+      body: 'Synthetic preview reminder: short breaks are welcome. This is not an official campus notice.',
+      author_name: 'Demo campus team',
+      trust_label: 'community',
+      moderation_status: 'active',
+      ...stamp(),
     }],
     clubs: [{
       id: 'demo-club',
@@ -183,6 +263,30 @@ function createInitialState(): LocalState {
       name: 'Demo Study Circle',
       category: 'Study',
       description: 'Sample club for exploring the campus experience.',
+      meeting_time: 'Demo schedule',
+      location: 'Demo room',
+      lead_name: 'Demo club lead',
+      trust_label: 'community',
+      moderation_status: 'active',
+      ...stamp(),
+    }, {
+      id: 'demo-club-creative',
+      campus_id: DEMO_CAMPUS_ID,
+      name: 'Demo Creative Exchange',
+      category: 'Arts and culture',
+      description: 'Synthetic sample club for sharing creative projects and encouraging one another.',
+      meeting_time: 'Demo schedule',
+      location: 'Demo room',
+      lead_name: 'Demo club lead',
+      trust_label: 'community',
+      moderation_status: 'active',
+      ...stamp(),
+    }, {
+      id: 'demo-club-career',
+      campus_id: DEMO_CAMPUS_ID,
+      name: 'Demo Career Practice Circle',
+      category: 'Career growth',
+      description: 'Synthetic sample club for low-pressure practice and peer encouragement.',
       meeting_time: 'Demo schedule',
       location: 'Demo room',
       lead_name: 'Demo club lead',
@@ -205,6 +309,34 @@ function createInitialState(): LocalState {
       trust_label: 'community',
       moderation_status: 'active',
       ...stamp(),
+    }, {
+      id: 'demo-event-study-session',
+      campus_id: DEMO_CAMPUS_ID,
+      title: 'Demo: peer study session',
+      starts_at: relativeDate(2),
+      ends_at: null,
+      venue: 'Demo room',
+      organizer: 'Demo campus team',
+      category: 'Study',
+      description: 'Synthetic event sample for preview only. No real campus event is being advertised.',
+      capacity: 20,
+      trust_label: 'community',
+      moderation_status: 'active',
+      ...stamp(),
+    }, {
+      id: 'demo-event-creative-break',
+      campus_id: DEMO_CAMPUS_ID,
+      title: 'Demo: creative reset workshop',
+      starts_at: relativeDate(9),
+      ends_at: null,
+      venue: 'Demo room',
+      organizer: 'Demo campus team',
+      category: 'Community',
+      description: 'Synthetic event sample for exploring a restful creative activity.',
+      capacity: 24,
+      trust_label: 'community',
+      moderation_status: 'active',
+      ...stamp(),
     }],
     eventRegistrations: [],
     savedEvents: [],
@@ -221,14 +353,66 @@ function createInitialState(): LocalState {
       trust_label: 'community',
       moderation_status: 'active',
       ...stamp(),
+    }, {
+      id: 'demo-placement-practice',
+      campus_id: DEMO_CAMPUS_ID,
+      company: 'Demo employer A',
+      role: 'Demo software practice role',
+      type: 'Practice listing',
+      ctc: null,
+      eligibility: 'Demo-only eligibility example',
+      deadline: relativeDate(12),
+      description: 'Synthetic placement card for preview; this is not a real employer or opportunity.',
+      trust_label: 'community',
+      moderation_status: 'active',
+      ...stamp(),
+    }, {
+      id: 'demo-placement-entry',
+      campus_id: DEMO_CAMPUS_ID,
+      company: 'Demo employer B',
+      role: 'Demo entry-level sample role',
+      type: 'Full time',
+      ctc: null,
+      eligibility: 'Demo-only eligibility example',
+      deadline: relativeDate(26),
+      description: 'Synthetic placement card for testing preparation flows only.',
+      trust_label: 'community',
+      moderation_status: 'active',
+      ...stamp(),
     }],
     placementRegistrations: [],
-    dsaProgress: [],
-    aptitudeProgress: [],
+    dsaProgress: [{
+      id: 'demo-dsa-arrays',
+      user_id: DEMO_USER_ID,
+      topic: 'Demo: arrays and strings',
+      completed_count: 3,
+      target_count: 8,
+      updated_at: now(),
+      deleted_at: null,
+    }, {
+      id: 'demo-dsa-problem-solving',
+      user_id: DEMO_USER_ID,
+      topic: 'Demo: problem-solving practice',
+      completed_count: 1,
+      target_count: 5,
+      updated_at: now(),
+      deleted_at: null,
+    }],
+    aptitudeProgress: [{
+      id: 'demo-aptitude-reasoning',
+      user_id: DEMO_USER_ID,
+      section: 'Demo: logical reasoning',
+      score: 72,
+      attempts: 2,
+      updated_at: now(),
+      deleted_at: null,
+    }],
     resumeData: null,
     mockInterviews: [],
     posts: [{
       id: 'demo-post',
+      user_id: DEMO_USER_ID,
+      is_anonymous: true,
       author_id: null,
       campus_id: DEMO_CAMPUS_ID,
       title: 'Demo: welcome to Circle',
@@ -237,8 +421,41 @@ function createInitialState(): LocalState {
       trust_label: 'community',
       moderation_status: 'active',
       ...stamp(),
+    }, {
+      id: 'demo-post-planning',
+      user_id: DEMO_USER_ID,
+      is_anonymous: true,
+      author_id: null,
+      campus_id: DEMO_CAMPUS_ID,
+      title: 'Demo: how do you make a busy week manageable?',
+      body: 'Synthetic community prompt: share one small planning habit that helps you feel less overwhelmed.',
+      category: 'Study',
+      trust_label: 'community',
+      moderation_status: 'active',
+      ...stamp(),
+    }, {
+      id: 'demo-post-small-win',
+      user_id: DEMO_USER_ID,
+      is_anonymous: false,
+      author_id: DEMO_USER_ID,
+      campus_id: DEMO_CAMPUS_ID,
+      title: 'Demo: small wins count',
+      body: 'Synthetic sample post: finishing one small task can be enough for today.',
+      category: 'Wellbeing',
+      trust_label: 'community',
+      moderation_status: 'active',
+      ...stamp(),
     }],
-    comments: [],
+    comments: [{
+      id: 'demo-comment-welcome',
+      user_id: DEMO_USER_ID,
+      post_id: 'demo-post',
+      author_id: null,
+      body: 'Demo reply: starting with one small step feels doable.',
+      trust_label: 'community',
+      moderation_status: 'active',
+      ...stamp(),
+    }],
     reactions: [],
     connections: [],
     messages: [],
@@ -252,12 +469,29 @@ function createInitialState(): LocalState {
       body: 'Sample notification content.',
       read_at: null,
       ...stamp(),
+    }, {
+      id: 'demo-notification-planner',
+      user_id: DEMO_USER_ID,
+      category: 'planner',
+      title: 'Demo planner reminder',
+      body: 'Your sample study plan is ready to review.',
+      read_at: null,
+      ...stamp(),
+    }, {
+      id: 'demo-notification-circle',
+      user_id: DEMO_USER_ID,
+      category: 'circle',
+      title: 'Demo Circle update',
+      body: 'There are new synthetic community prompts to explore.',
+      read_at: now(),
+      ...stamp(),
     }],
     notificationPreferences: { campus: true, planner: true, wellness: true, circle: true },
   };
 }
 
 let memoryState: LocalState | null = null;
+let pendingPasswordReset: { email: string; code: string; expiresAt: number; verified: boolean } | null = null;
 
 function getState(): LocalState {
   if (memoryState) return memoryState;
@@ -289,6 +523,13 @@ function getState(): LocalState {
   ) {
     throw new Error('Local Sakhi data has invalid notification preferences. Clear local app data to continue.');
   }
+  const savedDemoDataVersion = parsed.demoDataVersion;
+  if (
+    savedDemoDataVersion !== undefined &&
+    (typeof savedDemoDataVersion !== 'number' || !Number.isInteger(savedDemoDataVersion) || savedDemoDataVersion < 0)
+  ) {
+    throw new Error('Local Sakhi data has an invalid demo data version. Clear local app data to continue.');
+  }
   const defaults = createInitialState();
   const state = {
     ...defaults,
@@ -302,6 +543,20 @@ function getState(): LocalState {
       ? { ...defaults.notificationPreferences, ...parsed.notificationPreferences }
       : defaults.notificationPreferences,
   } as LocalState;
+  if ((savedDemoDataVersion ?? 0) < DEMO_DATA_VERSION) {
+    state.wellnessLogs = mergeDemoRows(state.wellnessLogs, defaults.wellnessLogs);
+    state.plannerItems = mergeDemoRows(state.plannerItems, defaults.plannerItems);
+    state.announcements = mergeDemoRows(state.announcements, defaults.announcements);
+    state.clubs = mergeDemoRows(state.clubs, defaults.clubs);
+    state.events = mergeDemoRows(state.events, defaults.events);
+    state.placements = mergeDemoRows(state.placements, defaults.placements);
+    state.dsaProgress = mergeDemoRows(state.dsaProgress, defaults.dsaProgress);
+    state.aptitudeProgress = mergeDemoRows(state.aptitudeProgress, defaults.aptitudeProgress);
+    state.posts = mergeDemoRows(state.posts, defaults.posts);
+    state.comments = mergeDemoRows(state.comments, defaults.comments);
+    state.notifications = mergeDemoRows(state.notifications, defaults.notifications);
+    state.demoDataVersion = DEMO_DATA_VERSION;
+  }
   memoryState = state;
   saveState(state);
   window.localStorage.removeItem(LEGACY_STORAGE_KEY);
@@ -385,6 +640,11 @@ function buildSummary(logs: WellnessLogRow[], days: number): WellnessSummary {
 
 function sortNewest<T extends { created_at: string }>(items: T[]) {
   return [...items].sort((a, b) => b.created_at.localeCompare(a.created_at));
+}
+
+function mergeDemoRows<T extends { id: string }>(existing: T[], samples: T[]): T[] {
+  const existingIds = new Set(existing.map((item) => item.id));
+  return [...existing, ...samples.filter((sample) => !existingIds.has(sample.id))];
 }
 
 function insertConversation(role: SakhiConversationRow['role'], message: string) {
@@ -560,23 +820,50 @@ export const localRepositories: SakhiRepositories = {
       saveState(state);
       return user;
     },
-    resetPassword: async (email, newPassword) => {
+    requestPasswordReset: async (email) => {
       await latency();
-      const credential = getState().authCredentials.find((item) => item.email === email.trim().toLowerCase());
-      if (!credential) {
-        throw new Error('No local demo account exists for that email.');
+      const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 900000 + 100000);
+      pendingPasswordReset = {
+        email: email.trim().toLowerCase(),
+        code,
+        expiresAt: Date.now() + 10 * 60 * 1000,
+        verified: false,
+      };
+      return { demoVerificationCode: code };
+    },
+    verifyPasswordReset: async (email, code) => {
+      await latency();
+      if (
+        !pendingPasswordReset ||
+        pendingPasswordReset.email !== email.trim().toLowerCase() ||
+        pendingPasswordReset.expiresAt < Date.now() ||
+        pendingPasswordReset.verified ||
+        pendingPasswordReset.code !== code.trim()
+      ) {
+        throw new Error('That password reset code is not valid or has expired.');
       }
+      pendingPasswordReset.verified = true;
+    },
+    updatePassword: async (newPassword) => {
+      await latency();
       if (newPassword.length < 8) throw new Error('Use a password with at least 8 characters.');
+      if (!pendingPasswordReset?.verified || pendingPasswordReset.expiresAt < Date.now()) {
+        throw new Error('Verify the password reset code before choosing a new password.');
+      }
+      const credential = getState().authCredentials.find((item) => item.email === pendingPasswordReset?.email);
+      if (!credential) throw new Error('The password reset could not be completed.');
       const salt = crypto.randomUUID();
       credential.salt = salt;
       credential.passwordHash = await digestPassword(newPassword, salt);
       saveState(getState());
+      pendingPasswordReset = null;
     },
     signOut: async () => {
       await latency();
       const state = getState();
       state.authUser = null;
       saveState(state);
+      pendingPasswordReset = null;
     },
     currentUser: async () => {
       await latency();
@@ -914,7 +1201,7 @@ export const localRepositories: SakhiRepositories = {
       await latency();
       const state = getState();
       const { anonymous, ...content } = post;
-      const row: PostRow = { id: makeId('post'), author_id: anonymous ? null : activeUserId(), campus_id: null, ...content, trust_label: 'community', moderation_status: 'active', ...stamp() };
+      const row: PostRow = { id: makeId('post'), user_id: activeUserId(), is_anonymous: anonymous, author_id: anonymous ? null : activeUserId(), campus_id: null, ...content, trust_label: 'community', moderation_status: 'active', ...stamp() };
       state.posts.unshift(row);
       saveState(state);
       return row;
@@ -923,7 +1210,7 @@ export const localRepositories: SakhiRepositories = {
     createComment: async (postId, body) => {
       await latency();
       const state = getState();
-      const row: CommentRow = { id: makeId('comment'), post_id: postId, author_id: activeUserId(), body, trust_label: 'community', moderation_status: 'active', ...stamp() };
+      const row: CommentRow = { id: makeId('comment'), user_id: activeUserId(), post_id: postId, author_id: activeUserId(), body, trust_label: 'community', moderation_status: 'active', ...stamp() };
       state.comments.push(row);
       saveState(state);
       return row;
@@ -1087,8 +1374,8 @@ export const localRepositories: SakhiRepositories = {
         event_registrations: state.eventRegistrations.filter((item) => item.user_id === userId),
         saved_events: state.savedEvents.filter((item) => item.user_id === userId),
         placement_registrations: state.placementRegistrations.filter((item) => item.user_id === userId),
-        posts: state.posts.filter((item) => item.author_id === userId),
-        comments: state.comments.filter((item) => item.author_id === userId),
+        posts: state.posts.filter((item) => item.user_id === userId || (item.user_id == null && item.author_id === userId)),
+        comments: state.comments.filter((item) => item.user_id === userId || (item.user_id == null && item.author_id === userId)),
         reactions: state.reactions.filter((item) => item.user_id === userId),
         connections: state.connections.filter((item) => item.requester_id === userId || item.recipient_id === userId),
         messages: state.messages.filter((item) => item.sender_id === userId || item.recipient_id === userId),
@@ -1112,6 +1399,7 @@ export const localRepositories: SakhiRepositories = {
 
 export function resetLocalAdapterForTests() {
   memoryState = null;
+  pendingPasswordReset = null;
   if (typeof window !== 'undefined') {
     window.localStorage.removeItem(STORAGE_KEY);
     window.localStorage.removeItem(LEGACY_STORAGE_KEY);

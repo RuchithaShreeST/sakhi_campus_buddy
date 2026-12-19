@@ -1,20 +1,8 @@
 {
-  "extends": "expo/tsconfig.base",
+  "extends": "./tsconfig.web.json",
   "compilerOptions": {
-    "strict": true,
     "paths": {
-      "@/*": [
-        "./src/*"
-      ],
-      "@/assets/*": [
-        "./assets/*"
-      ]
+      "@/*": ["./src/*"]
     }
-  },
-  "include": [
-    "src/**/*.ts",
-    "src/**/*.tsx",
-    ".expo/types/**/*.ts",
-    "expo-env.d.ts"
-  ]
+  }
 }
