@@ -30,20 +30,41 @@ beforeEach(() => {
 });
 
 test('local demo content is labelled and uses dates relative to today', async () => {
-  const [announcements, clubs, events, placements, posts] = await Promise.all([
+  const [announcements, clubs, events, placements, posts, dsaProgress, aptitudeProgress] = await Promise.all([
     localRepositories.campus.listAnnouncements(),
     localRepositories.campus.listClubs(),
     localRepositories.campus.listEvents(),
     localRepositories.campus.listPlacements(),
     localRepositories.circle.listPosts(),
+    localRepositories.placementPrep.listDsaProgress(),
+    localRepositories.placementPrep.listAptitudeProgress(),
   ]);
   const allContent = [...announcements, ...clubs, ...events, ...placements, ...posts];
 
   assert.ok(allContent.length > 0);
   assert.ok(allContent.every((item) => item.trust_label === 'community'));
   assert.ok(announcements[0]?.title.startsWith('Demo'));
+  assert.ok(dsaProgress.every((item) => item.topic.startsWith('Demo:')));
+  assert.ok(aptitudeProgress.every((item) => item.section.startsWith('Demo:')));
   assert.equal(new Date(events[0].starts_at).getTime() > Date.now(), true);
   assert.equal(new Date(placements[0].deadline!).getTime() > Date.now(), true);
+});
+
+test('existing local data gains new demo rows without overwriting user content', async () => {
+  storage.set('sakhi.web.local.v2', JSON.stringify({
+    demoDataVersion: 0,
+    announcements: [
+      { id: 'demo-announcement', title: 'User-edited demo announcement', deleted_at: null },
+      { id: 'user-announcement', title: 'User announcement', deleted_at: null },
+    ],
+  }));
+
+  const announcements = await localRepositories.campus.listAnnouncements();
+
+  assert.equal(announcements.find((item) => item.id === 'demo-announcement')?.title, 'User-edited demo announcement');
+  assert.ok(announcements.some((item) => item.id === 'user-announcement'));
+  assert.ok(announcements.some((item) => item.id === 'demo-announcement-study-space'));
+  assert.equal(JSON.parse(storage.get('sakhi.web.local.v2')!).demoDataVersion, 1);
 });
 
 test('cycle and AI memory data require consent and are cleared when consent is withdrawn', async () => {
@@ -138,7 +159,27 @@ test('local password reset requests use the same response shape for known and un
 });
 
 test('local wellness summary excludes empty seed logs and bounds the score', async () => {
+  storage.set('sakhi.web.local.v2', JSON.stringify({
+    demoDataVersion: 1,
+    wellnessLogs: [{
+      id: 'empty-wellness-today',
+      user_id: 'demo-user',
+      logged_on: new Date().toISOString().slice(0, 10),
+      mood: null,
+      sleep_hours: null,
+      water_ml: 0,
+      steps: 0,
+      exercise_minutes: 0,
+      activity_minutes: 0,
+      deleted_at: null,
+    }],
+  }));
   assert.equal((await localRepositories.wellness.getSummary(7)).score, null);
+
+  resetLocalAdapterForTests();
+  const seededLogs = await localRepositories.wellness.listLogs(7);
+  assert.equal(seededLogs.filter((log) => log.mood_note?.startsWith('Demo:')).length, 6);
+  assert.ok((await localRepositories.wellness.getSummary(7)).score !== null);
   await localRepositories.wellness.saveLog({
     logged_on: new Date().toISOString().slice(0, 10),
     mood: 'low',
